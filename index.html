@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Creature Battle Simulator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 1200px;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .game-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+        }
+
+        .game-header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .game-header p {
+            font-size: 1.1em;
+            opacity: 0.95;
+        }
+
+        .music-control {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            color: white;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.5em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .music-control:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.1);
+        }
+
+        .music-control.muted {
+            background: rgba(255, 0, 0, 0.3);
+            border-color: rgba(255, 0, 0, 0.5);
+        }
+
+        .game-content {
+            padding: 30px;
+        }
+
+        /* Main Menu */
+        .menu-screen {
+            text-align: center;
+        }
+
+        .menu-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            max-width: 400px;
+            margin: 30px auto;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+            transform: translateY(-2px);
+        }
+
+        /* Creature Selection */
+        .creature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .creature-card {
+            background: white;
+            border: 3px solid #e0e0e0;
+            border-radius: 15px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .creature-card:hover {
+            border-color: #667eea;
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        }
+
+        .creature-card.selected {
+            border-color: #667eea;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+        }
+
+        .creature-type {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 600;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .type-Fire { background: #ff6b6b; color: white; }
+        .type-Water { background: #4dabf7; color: white; }
+        .type-Grass { background: #51cf66; color: white; }
+        .type-Electric { background: #ffd43b; color: #333; }
+        .type-Ice { background: #74c0fc; color: white; }
+        .type-Rock { background: #a67c52; color: white; }
+        .type-Flying { background: #b197fc; color: white; }
+        .type-Psychic { background: #e64980; color: white; }
+        .type-Dark { background: #495057; color: white; }
+        .type-Steel { background: #868e96; color: white; }
+
+        .creature-name {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .creature-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .stat {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .stat-label {
+            font-weight: 600;
+        }
+
+        /* Battle Screen */
+        .battle-screen {
+            display: none;
+        }
+
+        .battle-arena {
+            background: linear-gradient(to bottom, #87CEEB 0%, #90EE90 100%);
+            border-radius: 15px;
+            padding: 0;
+            margin-bottom: 20px;
+            position: relative;
+            height: 500px;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .battle-arena-3d {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        .battle-arena-3d canvas {
+            display: block;
+            border-radius: 15px;
+        }
+
+        .arena-background {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            opacity: 0;
+            animation: arenaFadeIn 1s ease forwards;
+        }
+
+        @keyframes arenaFadeIn {
+            to { opacity: 1; }
+        }
+
+        .battle-creatures {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .battle-creature {
+            position: absolute;
+        }
+
+        .battle-creature.player {
+            bottom: 20px;
+            left: 15%;
+            transform: scale(1.2);
+        }
+
+        .battle-creature.opponent {
+            top: 40px;
+            right: 20%;
+            transform: scale(0.85);
+        }
+
+        .creature-display {
+            text-align: center;
+            position: relative;
+        }
+
+        .creature-info-overlay {
+            position: absolute;
+            top: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            padding: 8px 15px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+            white-space: nowrap;
+            z-index: 20;
+        }
+
+        .creature-info-overlay .creature-name {
+            font-size: 1.1em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .creature-info-overlay .creature-type {
+            display: inline-block;
+            font-size: 0.75em;
+            padding: 2px 8px;
+            margin-bottom: 5px;
+        }
+
+        .creature-icon {
+            width: 250px;
+            height: 250px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            filter: drop-shadow(0 8px 15px rgba(0,0,0,0.4));
+        }
+
+        .battle-creature.player .creature-icon {
+            width: 280px;
+            height: 280px;
+        }
+
+        .battle-creature.opponent .creature-icon {
+            width: 220px;
+            height: 220px;
+        }
+
+        /* Ground shadow effect */
+        .creature-display::after {
+            content: '';
+            position: absolute;
+            bottom: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 120px;
+            height: 20px;
+            background: radial-gradient(ellipse, rgba(0,0,0,0.4) 0%, transparent 70%);
+            border-radius: 50%;
+            z-index: -1;
+        }
+
+        .battle-creature.player .creature-display::after {
+            width: 140px;
+            height: 25px;
+        }
+
+        .battle-creature.opponent .creature-display::after {
+            width: 100px;
+            height: 15px;
+            opacity: 0.7;
+        }
+
+        .creature-icon-container {
+            width: 120px;
+            height: 120px;
+            margin: 10px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .creature-svg {
+            width: 100%;
+            height: 100%;
+            filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.2));
+        }
+
+        /* SVG animations */
+        .creature-svg:hover {
+            transform: scale(1.05);
+            transition: transform 0.3s ease;
+        }
+
+        /* Animate on appearance */
+        .creature-icon .creature-svg {
+            animation: bounceIn 0.6s ease;
+        }
+
+        @keyframes bounceIn {
+            0% {
+                opacity: 0;
+                transform: scale(0.3);
+            }
+            50% {
+                opacity: 1;
+                transform: scale(1.05);
+            }
+            70% {
+                transform: scale(0.9);
+            }
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        /* Battle creature graphics */
+        #player-icon .creature-svg,
+        #opponent-icon .creature-svg {
+            width: 180px;
+            height: 180px;
+        }
+
+        .hp-bar-container {
+            background: #ddd;
+            border-radius: 10px;
+            height: 20px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            border: 2px solid rgba(0,0,0,0.2);
+        }
+
+        .hp-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #51cf66 0%, #37b24d 100%);
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+
+        .hp-bar.low {
+            background: linear-gradient(90deg, #ffd43b 0%, #fab005 100%);
+        }
+
+        .hp-bar.critical {
+            background: linear-gradient(90deg, #ff6b6b 0%, #fa5252 100%);
+        }
+
+        .battle-log {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            height: 150px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+            font-size: 0.95em;
+            line-height: 1.6;
+        }
+
+        .battle-log-entry {
+            margin-bottom: 8px;
+            padding: 5px;
+            border-radius: 5px;
+        }
+
+        .battle-log-entry.important {
+            background: #e7f5ff;
+            font-weight: 600;
+        }
+
+        .battle-controls {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            border: 2px solid #e0e0e0;
+        }
+
+        .moves-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .move-button {
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+        }
+
+        .move-button:hover:not(:disabled) {
+            border-color: #667eea;
+            background: #f8f9fa;
+            transform: translateY(-2px);
+        }
+
+        .move-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .move-name {
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-bottom: 5px;
+        }
+
+        .move-details {
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .screen {
+            display: none;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        .back-button {
+            margin-top: 20px;
+            padding: 10px 25px;
+            background: #868e96;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+        }
+
+        .back-button:hover {
+            background: #6c757d;
+        }
+
+        .battle-result {
+            text-align: center;
+            padding: 30px;
+            background: white;
+            border-radius: 15px;
+            margin-top: 20px;
+        }
+
+        .battle-result h2 {
+            font-size: 2.5em;
+            margin-bottom: 20px;
+        }
+
+        .battle-result.victory {
+            background: linear-gradient(135deg, rgba(81, 207, 102, 0.1) 0%, rgba(55, 178, 77, 0.1) 100%);
+        }
+
+        .battle-result.defeat {
+            background: linear-gradient(135deg, rgba(255, 107, 107, 0.1) 0%, rgba(250, 82, 82, 0.1) 100%);
+        }
+
+        /* Animations */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0) rotate(0deg); }
+            25% { transform: translateX(-10px) rotate(-5deg); }
+            50% { transform: translateX(10px) rotate(5deg); }
+            75% { transform: translateX(-10px) rotate(-5deg); }
+        }
+
+        .shake {
+            animation: shake 0.5s;
+        }
+
+        .shake .creature-svg {
+            filter: drop-shadow(0 0 10px rgba(255,0,0,0.5)) drop-shadow(2px 2px 4px rgba(0,0,0,0.2));
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease;
+        }
+
+        /* Attack animation */
+        @keyframes attack {
+            0% { transform: translateX(0) scale(1); }
+            50% { transform: translateX(20px) scale(1.1); }
+            100% { transform: translateX(0) scale(1); }
+        }
+
+        @keyframes attackPlayer {
+            0% { transform: scale(1.2) translateX(0); }
+            50% { transform: scale(1.3) translateX(30px); }
+            100% { transform: scale(1.2) translateX(0); }
+        }
+
+        @keyframes attackOpponent {
+            0% { transform: scale(0.85) translateX(0); }
+            50% { transform: scale(0.95) translateX(-25px); }
+            100% { transform: scale(0.85) translateX(0); }
+        }
+
+        .attacking {
+            animation: attack 0.6s ease;
+        }
+
+        .battle-creature.player.attacking {
+            animation: attackPlayer 0.6s ease;
+        }
+
+        .battle-creature.opponent.attacking {
+            animation: attackOpponent 0.6s ease;
+        }
+
+        /* Glow effect for active creature */
+        @keyframes glow {
+            0%, 100% { filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.2)); }
+            50% { filter: drop-shadow(0 0 15px rgba(102, 126, 234, 0.6)) drop-shadow(2px 2px 4px rgba(0,0,0,0.2)); }
+        }
+
+        .creature-display:hover .creature-svg {
+            animation: glow 2s infinite;
+        }
+
+        /* Particle Animations */
+        @keyframes fireParticle {
+            0% { transform: translate(0, 0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+        }
+
+        @keyframes waterParticle {
+            0% { transform: translate(0, 0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(0.3); opacity: 0; }
+        }
+
+        @keyframes leafParticle {
+            0% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) rotate(var(--rotate)) scale(0); opacity: 0; }
+        }
+
+        @keyframes electricBolt {
+            0% { opacity: 1; transform: rotate(var(--angle)) scaleY(1); }
+            50% { opacity: 1; }
+            100% { opacity: 0; transform: rotate(var(--angle)) scaleY(0); }
+        }
+
+        @keyframes iceParticle {
+            0% { transform: translate(0, 0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(0.5); opacity: 0; }
+        }
+
+        @keyframes rockParticle {
+            0% { transform: translate(0, 0) rotate(45deg) scale(1); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) rotate(45deg) scale(0); opacity: 0; }
+        }
+
+        @keyframes windParticle {
+            0% { transform: translateX(0); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: translateX(150px); opacity: 0; }
+        }
+
+        @keyframes psychicWave {
+            0% { opacity: 1; transform: scale(1); }
+            100% { opacity: 0; transform: scale(2.5); }
+        }
+
+        @keyframes darkParticle {
+            0% { transform: translate(0, 0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+        }
+
+        @keyframes steelParticle {
+            0% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) rotate(var(--rotate)) scale(0); opacity: 0; }
+        }
+
+        @keyframes genericParticle {
+            0% { transform: translate(0, 0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+        }
+
+        @keyframes flash {
+            0% { opacity: 1; transform: scale(1); }
+            100% { opacity: 0; transform: scale(3); }
+        }
+
+        .turn-indicator {
+            text-align: center;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #495057;
+            margin-bottom: 15px;
+        }
+
+        /* Type filter */
+        .type-filter {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+            justify-content: center;
+        }
+
+        .type-filter-btn {
+            padding: 8px 16px;
+            border: 2px solid transparent;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .type-filter-btn.active {
+            border-color: #333;
+            transform: scale(1.1);
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <button class="music-control" id="music-toggle" title="Toggle Music">🎵</button>
+            <h1>⚔️ Creature Battle Simulator ⚔️</h1>
+            <p>Fight with Unique Creatures!</p>
+        </div>
+
+        <div class="game-content">
+            <!-- Main Menu Screen -->
+            <div id="menu-screen" class="screen active">
+                <div class="menu-screen">
+                    <h2>Welcome, Trainer!</h2>
+                    <div class="menu-buttons">
+                        <button class="btn btn-primary" onclick="startSinglePlayer()">⚔️ Single Player (vs AI)</button>
+                        <button class="btn btn-primary" onclick="startTwoPlayer()">👥 Two Player (Local)</button>
+                        <button class="btn btn-primary" onclick="quickBattle()">⚡ Quick Battle</button>
+                        <button class="btn btn-secondary" onclick="showCreatures()">📖 View All Creatures</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Creature Selection Screen -->
+            <div id="selection-screen" class="screen">
+                <h2>Choose Your Creature</h2>
+                <div class="type-filter" id="type-filter"></div>
+                <div class="creature-grid" id="creature-grid"></div>
+                <button class="back-button" onclick="showMenu()">← Back to Menu</button>
+            </div>
+
+            <!-- Creature Encyclopedia Screen -->
+            <div id="encyclopedia-screen" class="screen">
+                <h2>Creature Encyclopedia</h2>
+                <div class="type-filter" id="encyclopedia-filter"></div>
+                <div class="creature-grid" id="encyclopedia-grid"></div>
+                <button class="back-button" onclick="showMenu()">← Back to Menu</button>
+            </div>
+
+            <!-- Battle Screen -->
+            <div id="battle-screen" class="screen">
+                <div class="turn-indicator" id="turn-indicator"></div>
+                
+                <div class="battle-arena">
+                    <!-- 3D Scene Container -->
+                    <div class="battle-arena-3d" id="battle-arena-3d"></div>
+                    
+                    <div class="battle-creatures">
+                        <!-- Player Creature (foreground) -->
+                        <div class="battle-creature player">
+                            <div class="creature-display" id="player-display">
+                                <div class="creature-info-overlay">
+                                    <div class="creature-name" id="player-name">Your Creature</div>
+                                    <div class="creature-type" id="player-type">Type</div>
+                                    <div class="hp-bar-container">
+                                        <div class="hp-bar" id="player-hp-bar">
+                                            <span id="player-hp-text">100/100</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="creature-icon" id="player-icon">🦊</div>
+                            </div>
+                        </div>
+
+                        <!-- Opponent Creature (background) -->
+                        <div class="battle-creature opponent">
+                            <div class="creature-display" id="opponent-display">
+                                <div class="creature-info-overlay">
+                                    <div class="creature-name" id="opponent-name">Opponent</div>
+                                    <div class="creature-type" id="opponent-type">Type</div>
+                                    <div class="hp-bar-container">
+                                        <div class="hp-bar" id="opponent-hp-bar">
+                                            <span id="opponent-hp-text">100/100</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="creature-icon" id="opponent-icon">🐉</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="battle-log" id="battle-log"></div>
+
+                <div class="battle-controls">
+                    <h3>Choose Your Move</h3>
+                    <div class="moves-grid" id="moves-grid"></div>
+                    <button class="back-button" onclick="forfeitBattle()">🏳️ Forfeit Battle</button>
+                </div>
+
+                <div id="battle-result" class="hidden"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="creature-graphics.js"></script>
+    <script src="battle-effects.js"></script>
+    <script src="music.js"></script>
+    <script src="scene3d.js"></script>
+    <script src="game.js"></script>
+</body>
+</html>
+
